@@ -1,4 +1,4 @@
-"""Builds the lab report (DOCX) from the real artefacts of the project.
+﻿"""Builds the lab report (DOCX) from the real artefacts of the project.
 
 The report follows the structure of the assignment:
 goal -> case -> architecture -> data & split -> algorithms -> metrics -> service -> tests ->
@@ -24,7 +24,7 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPORTS_DIR = os.path.join(BASE_DIR, "reports")
 METRICS_PATH = os.path.join(BASE_DIR, "recsys", "artifacts", "metrics.json")
 FIGURE_PATH = os.path.join(REPORTS_DIR, "architecture.png")
-OUTPUT_PATH = os.path.join(REPORTS_DIR, "lab9_report.docx")
+OUTPUT_PATH = os.getenv("REPORT_OUTPUT", os.path.join(REPORTS_DIR, "lab9_report.docx"))
 
 ACCENT = RGBColor(0x1F, 0x3B, 0x63)
 MUTED = RGBColor(0x54, 0x60, 0x6E)
@@ -469,7 +469,9 @@ bullets([
     "(p50 на локальном контуре);",
     "7 интеграционных тестов (включая 3 обязательных сценария) проходят успешно;",
     "реализованы blending 2:1, fallback при недоступности внутренних сервисов, персистентная "
-    "история онлайн-событий и экспорт метрик в формате Prometheus.",
+    "история онлайн-событий и экспорт метрик в формате Prometheus;",
+    "рекомендации дополнительно хранятся в PostgreSQL (4 таблицы, 145 476 строк), S3 не "
+    "используется.",
 ])
 
 # ---------------------------------------------------------------------------- 3. case
@@ -1231,6 +1233,15 @@ mle-pr-final/
 │   ├── make_architecture.py         генератор схемы
 │   ├── architecture.png             рисунок 1
 │   └── lab9_report.docx             настоящий отчёт
+├── postgres_scripts/                хранилище рекомендаций в PostgreSQL
+│   ├── pg.py                        клиент на psql (psycopg2 не нужен)
+│   ├── schema.sql                   DDL и индексы четырёх таблиц
+│   ├── load_all.py                  CSV -> БД, идемпотентная загрузка
+│   ├── load_table.py                БД -> CSV для сервиса
+│   ├── show_table.py                просмотр таблицы
+│   └── drop_table.py                удаление таблицы
+├── airflow_service/                 референсные DAG-и (не используются)
+├── s3_scripts/                      скрипты S3 из референса (S3 исключён)
 └── data/raw/                        локальные CSV (схема референса)
 """)
 p("Порядок запуска (Windows/Linux, Python 3.10+):")
@@ -1247,6 +1258,9 @@ python recsys/offline_pipeline.py
 
 # 4. запуск сервисов (main:8000, offline:8001, events:8002, features:8003)
 python fastapi_service/run_local.py
+
+# 4.1 (опционально) загрузка таблиц в PostgreSQL — см. раздел 8.3
+$env:PGPASSWORD="***"; python postgres_scripts/load_all.py --dbname recsys
 
 # 5. в другом терминале — проверка и интеграционные тесты
 curl "http://127.0.0.1:8000/healthy"

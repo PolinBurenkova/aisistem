@@ -15,7 +15,8 @@ API с онлайн-контекстом → Docker → интеграционн
 | **Модель** | implicit ALS → кандидаты; item-to-item; логистический ранкер на 14 признаках |
 | **Качество** | Precision@10 **0.098** (baseline 0.042), Recall@10 **0.666**, NDCG@10 **0.465** |
 | **Сервис** | 4 HTTP-сервиса (main / offline / events / features), blending 2:1, fallback |
-| **Проверки** | 7 интеграционных тестов, Docker Compose, Prometheus, healthcheck |
+| **Хранилище** | CSV-артефакты + PostgreSQL: 4 таблицы, 145 476 строк (S3 не используется) |
+| **Проверки** | 7 интеграционных тестов, Docker Compose, Prometheus, healthcheck, загрузка в БД |
 | **Стек** | Python 3.10+, NumPy, pandas (только офлайн), stdlib HTTP, Docker |
 
 ---
@@ -257,6 +258,9 @@ python recsys/offline_pipeline.py
 ≈55 секунд: ALS (два обучения), кандидаты, ранкер, метрики, артефакты в
 `fastapi_service/recommendations/` и `recsys/artifacts/`.
 
+Опционально: те же таблицы можно загрузить в PostgreSQL (раздел 9) и позже выгрузить обратно
+в CSV командой `python postgres_scripts/load_table.py --table-name candidates_ranked`.
+
 ### 3. Запуск сервисов
 
 ```bash
@@ -485,18 +489,26 @@ HTTP-запросы через `urllib` и пишет журнал в `fastapi_s
 │   ├── make_architecture.py         генератор схемы
 │   └── make_report.py               генератор отчёта
 ├── data/raw/                        локальные CSV в схеме референса
+├── postgres_scripts/                хранилище рекомендаций в PostgreSQL
+│   ├── pg.py                        клиент на psql (psycopg2 не нужен)
+│   ├── schema.sql                   DDL и индексы четырёх таблиц
+│   ├── load_all.py                  CSV -> БД, идемпотентная загрузка
+│   ├── load_table.py                БД -> CSV для сервиса
+│   ├── show_table.py                просмотр таблицы
+│   └── drop_table.py                удаление таблицы
 ├── airflow_service/                 референсные DAG-и (в локальном прогоне не используются)
-├── s3_scripts/                      референсные скрипты S3 (опционально)
-├── postgres_scripts/                референсные скрипты PostgreSQL (опционально)
+├── s3_scripts/                      скрипты S3 из референса (не используются: S3 исключён)
 └── recsys/recommendation_system.ipynb  исходный ноутбук референса (архив)
 ```
 
 ### Референсные модули
 
-Каталоги `airflow_service/`, `s3_scripts/`, `postgres_scripts/` и ноутбук
-`recsys/recommendation_system.ipynb` относятся к исходному проекту и оставлены как
-архитектурный референс: они требуют S3-бакет, PostgreSQL, MLflow и Docker с доступом к PyPI,
-поэтому в локальный прогон не входят. Их использование описано в собственных README
+Каталоги `airflow_service/`, `s3_scripts/` и ноутбук `recsys/recommendation_system.ipynb`
+относятся к исходному проекту и оставлены как архитектурный референс: они требуют S3-бакет,
+MLflow и Docker с доступом к PyPI, поэтому в локальный прогон не входят (S3 в этой версии
+исключён, его роль выполняет PostgreSQL). Каталог `postgres_scripts/` — рабочий: именно им
+таблицы загружаются в базу и выгружаются обратно. Использование референсных модулей описано
+в собственных README
 ([`airflow_service/README.md`](airflow_service/README.md),
 [`fastapi_service/README.md`](fastapi_service/README.md),
 [`recsys/README.md`](recsys/README.md)).
@@ -517,10 +529,14 @@ HTTP-запросы через `urllib` и пишет журнал в `fastapi_s
 | `EVENTS_STORE_PATH` | `fastapi_service/events_store.jsonl` | журнал онлайн-истории |
 | `INTERNAL_TIMEOUT` | 2.0 | таймаут внутренних вызовов, с |
 | `PROMETHEUS_PORT` | 9090 | порт Prometheus в compose |
+| `PGHOST`, `PGPORT`, `PGUSER` | `127.0.0.1`, `5432`, `postgres` | подключение к PostgreSQL |
+| `PGPASSWORD` | — | пароль (только через окружение, не в репозитории) |
+| `PGDATABASE` | `recsys` | база с таблицами рекомендаций |
+| `PSQL_PATH` | автопоиск `psql` | путь к клиенту PostgreSQL, если его нет в `PATH` |
 
 ## 13. Отличия от референса
 
-Референс рассчитан на S3, PostgreSQL, MLflow-сервер, Docker с PyPI и пакеты `implicit`,
+Референс рассчитан на S3, PostgreSQL через psycopg2, MLflow-сервер, Docker с PyPI и пакеты `implicit`,
 `catboost`, `pyarrow`, `fastapi`, `requests` — в учебной среде это недоступно. Каждый модуль
 адаптирован, а не скопирован:
 
@@ -529,6 +545,7 @@ HTTP-запросы через `urllib` и пишет журнал в `fastapi_s
 | Данные в недоступном S3-бакете | загрузчик реального датасета (HTTP Range) + конвертация в схему референса; синтетический генератор оставлен фолбэком |
 | Parquet + pyarrow | CSV для таблиц, NPZ для факторов, JSON для весов ранкера |
 | `implicit`, `catboost`, `sklearn` | собственный ALS на NumPy, логистическая регрессия, метрики на NumPy |
+| `psycopg2` для работы с PostgreSQL | клиент на `psql` и `\copy`: схема, индексы, идемпотентные загрузка/выгрузка |
 | FastAPI/uvicorn/prometheus/requests | HTTP-сервер на stdlib, клиент на `urllib`, свой `/metrics`, FastAPI-адаптер опционален |
 | Docker-образы референса | образы без внешних зависимостей, общий entrypoint, healthcheck, volumes |
 | Онлайн-история в памяти | JSONL-журнал с восстановлением при старте |
@@ -537,7 +554,8 @@ HTTP-запросы через `urllib` и пишет журнал в `fastapi_s
 
 Содержательные доработки: признаки ранкера расширены с 4 до 14 (i2i-близость к истории и к
 последнему событию, конверсия, категорийная близость, цена, активность), blending 2:1,
-персистентная история, `/stats` и `/metrics`, 7 интеграционных тестов, полная контейнеризация.
+персистентная история, `/stats` и `/metrics`, 7 интеграционных тестов, полная контейнеризация,
+хранилище рекомендаций в PostgreSQL вместо S3.
 
 ## 14. Ограничения и развитие
 
