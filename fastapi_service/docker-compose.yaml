@@ -1,0 +1,90 @@
+﻿services:
+  main-app:
+    env_file:
+      - path: ../.env
+        required: false
+    build:
+      dockerfile: Dockerfile_main
+    ports:
+      - "${MAIN_APP_PORT:-8000}:${MAIN_APP_PORT:-8000}"
+    volumes:
+      - type: bind
+        source: ./recommendations
+        target: /code/recommendations
+    hostname: fastapi_app
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/healthy')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+
+  offline-service:
+    env_file:
+      - path: ../.env
+        required: false
+    build:
+      dockerfile: Dockerfile_offline
+    ports:
+      - "${RECS_OFFLINE_SERVICE_PORT:-8001}:${RECS_OFFLINE_SERVICE_PORT:-8001}"
+    volumes:
+      - type: bind
+        source: ./recommendations
+        target: /code/recommendations
+    hostname: offline_app
+
+
+  events-service:
+    env_file:
+      - path: ../.env
+        required: false
+    build:
+      dockerfile: Dockerfile_events
+    ports:
+      - "${EVENTS_SERVICE_PORT:-8002}:${EVENTS_SERVICE_PORT:-8002}"
+    volumes:
+      - type: volume
+        source: events_data
+        target: /data
+    hostname: events_app
+
+
+  features-service:
+    env_file:
+      - path: ../.env
+        required: false
+    build:
+      dockerfile: Dockerfile_features
+    ports:
+      - "${FEATURES_SERVICE_PORT:-8003}:${FEATURES_SERVICE_PORT:-8003}"
+    volumes:
+      - type: bind
+        source: ./recommendations
+        target: /code/recommendations
+    hostname: features_app
+
+
+  prometheus:
+    image: prom/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - "./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml"
+    hostname: prometheus
+
+
+  grafana:
+    image: grafana/grafana
+    env_file:
+      - path: ../.env
+        required: false
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASS:-admin}
+
+volumes:
+  events_data:

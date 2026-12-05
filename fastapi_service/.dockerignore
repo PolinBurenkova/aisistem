@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*.log
+events_store.jsonl
+.env
+dashboard.json
+fix_datasource_uid.py
+simulate_service_load.py
+test_service.py
+run_local.py

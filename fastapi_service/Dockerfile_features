@@ -1,0 +1,19 @@
+FROM python:3.10-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    RECS_DIR=/code/recommendations \
+    SERVICE=features
+
+WORKDIR /code
+
+COPY ./recsys_app /code/app
+COPY ./recommendations /code/recommendations
+COPY ./requirements-service.txt /code/requirements-service.txt
+
+# Optional FastAPI/uvicorn path (requires PyPI access):
+# RUN pip3 install --no-cache-dir -r requirements-service.txt
+
+EXPOSE 8003
+
+CMD ["python", "-m", "app.service_entrypoint"]

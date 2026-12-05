@@ -1,0 +1,8 @@
+﻿.env
+data/source/
+__pycache__/
+*.pyc
+.venv/
+fastapi_service/events_store.jsonl
+reports/lab9_project.zip
+

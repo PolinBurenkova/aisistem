@@ -1,0 +1,65 @@
+2026-12-02 06:23:06,341: INFO     Test session: known_user=437548958, default_item=1004767, similar_item=1002098, dynamic_user=555001
+2026-12-02 06:23:06,342: INFO     ---------------------------------------------------------------------
+2026-12-02 06:23:06,343: INFO     Test 1: "Healthcheck status"
+2026-12-02 06:23:07,037: INFO     >>> GET http://127.0.0.1:8000/healthy? params={}
+2026-12-02 06:23:07,038: INFO     <<< status=200 elapsed=694.1 ms payload={"status": "healthy", "services": {"offline": true, "events": true, "features": true}}
+2026-12-02 06:23:07,045: INFO     >>> GET http://127.0.0.1:8001/healthy? params={}
+2026-12-02 06:23:07,045: INFO     <<< status=200 elapsed=5.8 ms payload={"status": "healthy"}
+2026-12-02 06:23:07,053: INFO     >>> GET http://127.0.0.1:8002/healthy? params={}
+2026-12-02 06:23:07,054: INFO     <<< status=200 elapsed=7.8 ms payload={"status": "healthy"}
+2026-12-02 06:23:07,060: INFO     >>> GET http://127.0.0.1:8003/healthy? params={}
+2026-12-02 06:23:07,060: INFO     <<< status=200 elapsed=5.5 ms payload={"status": "healthy"}
+2026-12-02 06:23:07,085: INFO     >>> GET http://127.0.0.1:8000/healthy? params={}
+2026-12-02 06:23:07,085: INFO     <<< status=200 elapsed=23.6 ms payload={"status": "healthy", "services": {"offline": true, "events": true, "features": true}}
+2026-12-02 06:23:07,085: INFO     Test 1 PASS
+2026-12-02 06:23:07,086: INFO     ---------------------------------------------------------------------
+2026-12-02 06:23:07,086: INFO     Test 2: "Standard request (known user)"
+2026-12-02 06:23:07,106: INFO     >>> POST http://127.0.0.1:8000/recommendations params={'user_id': 437548958, 'k': 10}
+2026-12-02 06:23:07,107: INFO     <<< status=200 elapsed=19.6 ms payload={"recs": [1004870, 1004767, 1004785, 1004873, 1004856, 1004781, 1004835, 1004836, 1004833, 1004957], "source": "personal", "online_events": 0, "degraded": false}
+2026-12-02 06:23:07,113: INFO     >>> POST http://127.0.0.1:8001/get_recs params={'user_id': 437548958, 'k': 10}
+2026-12-02 06:23:07,113: INFO     <<< status=200 elapsed=5.9 ms payload={"recs": [1004870, 1004767, 1004785, 1004873, 1004856, 1004781, 1004835, 1004836, 1004833, 1004957], "source": "personal"}
+2026-12-02 06:23:07,114: INFO     Test 2 PASS
+2026-12-02 06:23:07,114: INFO     ---------------------------------------------------------------------
+2026-12-02 06:23:07,115: INFO     Test 3: "Cold start (unknown user)"
+2026-12-02 06:23:07,122: INFO     >>> POST http://127.0.0.1:8001/get_recs params={'user_id': 987654321, 'k': 10}
+2026-12-02 06:23:07,122: INFO     <<< status=200 elapsed=6.6 ms payload={"recs": [1004767, 1004856, 4804056, 1005115, 1004739, 1004870, 1002544, 1004741, 1004833, 1002524], "source": "default"}
+2026-12-02 06:23:07,142: INFO     >>> POST http://127.0.0.1:8000/recommendations params={'user_id': 987654321, 'k': 10}
+2026-12-02 06:23:07,142: INFO     <<< status=200 elapsed=19.6 ms payload={"recs": [1004767, 1004856, 4804056, 1005115, 1004739, 1004870, 1002544, 1004741, 1004833, 1002524], "source": "default", "online_events": 0, "degraded": false}
+2026-12-02 06:23:07,143: INFO     Test 3 PASS
+2026-12-02 06:23:07,143: INFO     ---------------------------------------------------------------------
+2026-12-02 06:23:07,143: INFO     Test 4: "Edge cases (unknown item / invalid input)"
+2026-12-02 06:23:07,150: INFO     >>> POST http://127.0.0.1:8003/similar_items params={'item_id': 999999, 'k': 5}
+2026-12-02 06:23:07,151: INFO     <<< status=200 elapsed=6.5 ms payload={"itemid_2": [], "score": []}
+2026-12-02 06:23:07,159: INFO     >>> POST http://127.0.0.1:8000/recommendations params={'user_id': 437548958, 'k': 'ten'}
+2026-12-02 06:23:07,159: INFO     <<< status=422 elapsed=6.9 ms payload={"detail": "parameter 'k' has a wrong type: 'ten'"}
+2026-12-02 06:23:07,166: INFO     >>> POST http://127.0.0.1:8000/recommendations_offline params={'k': 5}
+2026-12-02 06:23:07,166: INFO     <<< status=422 elapsed=6.3 ms payload={"detail": "missing parameter: user_id"}
+2026-12-02 06:23:07,167: INFO     Test 4 PASS
+2026-12-02 06:23:07,167: INFO     ---------------------------------------------------------------------
+2026-12-02 06:23:07,167: INFO     Test 5: "Dynamic context (online event changes the answer)"
+2026-12-02 06:23:07,187: INFO     >>> POST http://127.0.0.1:8000/recommendations params={'user_id': 555001, 'k': 10}
+2026-12-02 06:23:07,188: INFO     <<< status=200 elapsed=20.0 ms payload={"recs": [1004767, 1004856, 4804056, 1005115, 1004739, 1004870, 1002544, 1004741, 1004833, 1002524], "source": "default", "online_events": 0, "degraded": false}
+2026-12-02 06:23:07,196: INFO     >>> POST http://127.0.0.1:8002/put params={'user_id': 555001, 'item_id': 1002098}
+2026-12-02 06:23:07,197: INFO     <<< status=200 elapsed=8.1 ms payload={"result": "OK"}
+2026-12-02 06:23:07,217: INFO     >>> POST http://127.0.0.1:8000/recommendations_online params={'user_id': 555001, 'k': 10}
+2026-12-02 06:23:07,217: INFO     <<< status=200 elapsed=19.9 ms payload={"recs": [1002100, 1002102, 1002099, 1002101, 1004529, 1004015, 1005171, 1004426, 1004436, 1003534], "online_events": 1, "degraded": false}
+2026-12-02 06:23:07,243: INFO     >>> POST http://127.0.0.1:8000/recommendations params={'user_id': 555001, 'k': 10}
+2026-12-02 06:23:07,244: INFO     <<< status=200 elapsed=25.6 ms payload={"recs": [1002100, 1002102, 1004767, 1002099, 1002101, 1004856, 1004529, 1004015, 4804056, 1005171], "source": "blended", "online_events": 1, "degraded": false}
+2026-12-02 06:23:07,252: INFO     >>> POST http://127.0.0.1:8002/put params={'user_id': 555001, 'item_id': 1004529}
+2026-12-02 06:23:07,252: INFO     <<< status=200 elapsed=8.0 ms payload={"result": "OK"}
+2026-12-02 06:23:07,279: INFO     >>> POST http://127.0.0.1:8000/recommendations_online params={'user_id': 555001, 'k': 10}
+2026-12-02 06:23:07,280: INFO     <<< status=200 elapsed=26.4 ms payload={"recs": [1004530, 1002100, 1002102, 1002099, 1002101, 1003549, 1003535, 1004015, 1004874, 1004434], "online_events": 2, "degraded": false}
+2026-12-02 06:23:07,280: INFO     Test 5 PASS
+2026-12-02 06:23:07,280: INFO     ---------------------------------------------------------------------
+2026-12-02 06:23:07,281: INFO     Test 6: "Stats and metrics"
+2026-12-02 06:23:07,292: INFO     >>> GET http://127.0.0.1:8000/stats? params={}
+2026-12-02 06:23:07,292: INFO     <<< status=200 elapsed=10.3 ms payload={"request_personal_count": 2, "request_default_count": 4}
+2026-12-02 06:23:07,297: INFO     >>> GET http://127.0.0.1:8000/metrics? params={}
+2026-12-02 06:23:07,298: INFO     <<< status=200 elapsed=5.4 ms payload={"text": "# HELP recsys_gateway_requests_total Number of gateway requests\n# TYPE recsys_gateway_requests_total counter\nrecsys_gateway_requests_total{kind=\"blended\"} 4\nrecsys_gateway_requests_total{kind=\"online\"} 2\n"}
+2026-12-02 06:23:07,298: INFO     Test 6 PASS
+2026-12-02 06:23:07,299: INFO     ---------------------------------------------------------------------
+2026-12-02 06:23:07,299: INFO     Test 7: "Fallback (offline service is down)"
+2026-12-02 06:23:09,317: INFO     >>> POST http://127.0.0.1:8000/recommendations_offline params={'user_id': 437548958, 'k': 10}
+2026-12-02 06:23:09,318: INFO     <<< status=200 elapsed=2017.9 ms payload={"recs": [1004767, 1004856, 4804056, 1005115, 1004739, 1004870, 1002544, 1004741, 1004833, 1002524], "source": "default_cache", "degraded": true}
+2026-12-02 06:23:09,318: INFO     Test 7 PASS
+2026-12-02 06:23:10,320: INFO     TOTAL: 41.0 s (in-process mode)

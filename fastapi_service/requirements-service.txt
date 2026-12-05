@@ -1,0 +1,4 @@
+# Optional: only needed for the FastAPI/uvicorn serving path.
+# The default image works without these packages (stdlib HTTP server).
+fastapi==0.111.1
+uvicorn==0.30.3

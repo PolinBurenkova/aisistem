@@ -1,0 +1,4 @@
+model,precision_at_10,recall_at_10,ndcg_at_10,coverage_at_10,n_users
+Popularity baseline,0.04163,0.28866,0.14775,0.00865,257.0
+ALS + popularity candidates,0.09377,0.64187,0.44732,0.41609,257.0
+ALS + i2i + ranker (two-stage),0.09805,0.66581,0.4648,0.35381,257.0

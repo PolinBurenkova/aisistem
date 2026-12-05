@@ -1,0 +1,63 @@
+{
+  "dataset": {
+    "users": 3000,
+    "items": 1156,
+    "events": 131763,
+    "train_events": 92234,
+    "labels_events": 19762,
+    "eval_events": 19767,
+    "train_end": "2019-10-02 06:50:57",
+    "labels_end": "2019-10-02 11:43:44",
+    "cold_holdout_users": 45
+  },
+  "params": {
+    "als_factors": 24,
+    "als_iterations": 8,
+    "als_alpha": 40.0,
+    "als_reg": 0.08,
+    "top_k": 10,
+    "candidates_per_user": 140,
+    "ranker": "logistic regression (numpy)"
+  },
+  "metrics": {
+    "Popularity baseline": {
+      "precision_at_10": 0.04163,
+      "recall_at_10": 0.28866,
+      "ndcg_at_10": 0.14775,
+      "coverage_at_10": 0.00865,
+      "n_users": 257
+    },
+    "ALS + popularity candidates": {
+      "precision_at_10": 0.09377,
+      "recall_at_10": 0.64187,
+      "ndcg_at_10": 0.44732,
+      "coverage_at_10": 0.41609,
+      "n_users": 257
+    },
+    "ALS + i2i + ranker (two-stage)": {
+      "precision_at_10": 0.09805,
+      "recall_at_10": 0.66581,
+      "ndcg_at_10": 0.4648,
+      "coverage_at_10": 0.35381,
+      "n_users": 257
+    }
+  },
+  "ranker_importance": {
+    "user_activity": 1.3771,
+    "i2i_max": 1.1021,
+    "item_carts": 1.0348,
+    "i2i_last": 0.6191,
+    "popularity_rank": 0.457,
+    "category_affinity": 0.2618,
+    "parent_affinity": 0.1812,
+    "als_score": 0.1787,
+    "item_views": 0.1061,
+    "i2i_mean_top3": 0.0886,
+    "als_rank_pct": 0.0782,
+    "price_z": 0.0727,
+    "item_ctr": 0.0276,
+    "available": 0.0
+  },
+  "evaluated_users": 257,
+  "elapsed_sec": 54.9
+}
