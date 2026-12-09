@@ -1387,6 +1387,74 @@ table(
 )
 caption("Таблица 14 — Артефакты, используемые сервисом")
 
+page_break()
+h1("Приложение В. Прогон исходного проекта референса и MLflow")
+p("Дополнительно проверено, что исходный ноутбук референса "
+  "recsys/recommendation_system.ipynb работает на этом же реальном датасете без переписывания "
+  "логики: ноутбук выполнен по ячейкам, обучение и оценка — его собственными средствами "
+  "(implicit ALS на 100 факторов и 1500 итераций, CatBoost на 6000 итераций), а результаты "
+  "залогированы в MLflow. Прогон занял 146 ячеек, 0 ошибок, 999 секунд.")
+table(
+    ["Параметр", "Значение"],
+    [
+        ["Окно данных", "01.10.2019 – 04.10.2019 (650 МБ исходного файла, HTTP Range)"],
+        ["События в окне / после конвертации", "3 000 000 / 2 446 101"],
+        ["После фильтров ноутбука (<100 событий у пользователя, <300 у товара)",
+         "836 пользователей, 1 148 товаров, 68 406 событий"],
+        ["Разбиение", "train: 1–2 октября, labels: 3 октября, eval: 4 октября"],
+        ["Train / test", "34 378 / 34 028 событий"],
+        ["Регистрируемые модели", "als_model_train (v1–v4), als_model_inference (v1–v4), "
+                                  "cb_ranking_model (v1–v3)"],
+    ],
+    widths=[6.4, 9.6],
+)
+caption("Таблица 15 — Параметры прогона исходного проекта")
+
+p("Результаты в MLflow (эксперимент RECSYS_DEV_EXPERIMENT, локальный file store "
+  "file:///D:/aisistem/mlruns_lab9):")
+table(
+    ["Run", "Статус", "Метрики"],
+    [
+        ["eda_analysis", "FINISHED", "— (артефакты EDA: eda_results.md, user_actions.png)"],
+        ["recommendations_generation", "FINISHED", "параметры ALS, модель als_model_train"],
+        ["candidates_generation", "FINISHED", "модель als_model_inference, кандидаты"],
+        ["recommendations_ranking", "FINISHED", "precision_at_10 = 0.1701; recall_at_10 = 0.1500"],
+        ["recommendations_ranking_t1", "FINISHED", "precision_at_10 = 0.1227; recall_at_10 = 0.0944"],
+        ["recommendations_ranking_t2", "FINISHED", "precision_at_10 = 0.1697; recall_at_10 = 0.1505"],
+    ],
+    widths=[5.0, 2.6, 8.4],
+    font_size=9,
+)
+caption("Таблица 16 — Прогоны в MLflow")
+
+p("Чтобы исходный ноутбук заработал на нашем срезе, понадобились три точечные адаптации — "
+  "все вне логики моделей:")
+table(
+    ["Место", "Правка", "Причина"],
+    [
+        ["ячейки 116 и 156", "даты разбиения 2015-08-01/2015-09-01 → 2019-10-03/2019-10-04",
+         "в ноутбуке зашит другой экстракт датасета"],
+        ["ячейки 127 и 180", "явная форма разреженных матриц csr_matrix(..., shape=(users, items))",
+         "в окне есть «холодные» пользователи, без формы recommend падал на IndexError"],
+        ["раннер (не ноутбук)",
+         "display = print, снятие %%time, shim groupby.apply для pandas 3, локальный MLflow-store",
+         "окружение: pandas 3.0.6, MLflow 3.17.2, нет Jupyter"],
+    ],
+    widths=[3.6, 6.6, 5.8],
+    font_size=9,
+)
+caption("Таблица 17 — Адаптации при запуске исходного ноутбука")
+
+p("Важно про сопоставимость цифр: ноутбук считает метрики на events_test_2 — это только "
+  "«холодные» пользователи (98 человек, которых нет в train), поэтому precision_at_10 = 0.170 "
+  "нельзя сравнивать с 0.098 из основного пайплайна, где holdout — 257 warm-пользователей. "
+  "Протоколы оценки разные, и в выводах они не смешиваются.")
+p("Просмотр результатов: mlflow ui --backend-store-uri file:///D:/aisistem/mlruns_lab9 "
+  "(для MLflow 3 нужен MLFLOW_ALLOW_FILE_STORE=true). Артефакты прогона — "
+  "D:/aisistem/original_run: recsys/assets (parquet, энкодеры, графики) и "
+  "airflow_service/postgres_data (top_popular, similar, candidates_train, candidates_inference). "
+  "Рабочее дерево репозитория при этом не изменялось.")
+
 doc.core_properties.title = "Дипломный проект: рекомендательная система для e-commerce"
 doc.core_properties.subject = "Рекомендательная система, ALS, двухэтапное ранжирование, FastAPI"
 doc.core_properties.author = "Студент"

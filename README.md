@@ -561,7 +561,7 @@ HTTP-запросы через `urllib` и пишет журнал в `fastapi_s
 
 | Файл | Содержимое |
 | :--- | :--- |
-| [`reports/lab9_report.docx`](reports/lab9_report.docx) | дипломный отчёт: бизнес-кейс, данные, архитектура, метрики, логи тестов, Docker, PostgreSQL, ответы на вопросы |
+| [`reports/lab9_report.docx`](reports/lab9_report.docx) | дипломный отчёт: бизнес-кейс, данные, архитектура, метрики, логи тестов, Docker, PostgreSQL, прогон исходного проекта в MLflow, ответы на вопросы |
 | [`reports/architecture.png`](reports/architecture.png) | структурная схема системы |
 | [`recsys/artifacts/metrics.json`](recsys/artifacts/metrics.json) | метрики, параметры, важность признаков |
 | `fastapi_service/recommendations/` | `default_recs.csv`, `personal_recs.csv`, `similar_items.csv`, `catalog.csv`, `als_factors.npz`, `ranker.json` |
@@ -576,5 +576,5 @@ HTTP-запросы через `urllib` и пишет журнал в `fastapi_s
 * датасет: REES46 / Michael Kechinov, «eCommerce behavior data from multi-category store»
   (публичный исследовательский датасет; перед коммерческим использованием проверьте условия
   лицензии на странице Kaggle);
-* архитектурный референс: репозиторий `mle-pr-final`
+* архитектурный референс: репозиторий `mle-pr-final` (Спринт 3);
 * код в этом репозитории — учебный проект, распространяется «как есть» без гарантий.
